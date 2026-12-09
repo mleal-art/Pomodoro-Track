@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Pomodoro de estudio",
+  "short_name": "Pomodoro",
+  "description": "Pomodoro minimalista para estudiar: 15 min de estudio, 5 de descanso, con estadísticas.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12171C",
+  "theme_color": "#2A7F78",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

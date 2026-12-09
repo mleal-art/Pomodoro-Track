@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pomodoro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2A7F78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pomodoro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23163B38'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23ffffff33' stroke-width='6'/%3E%3Cpath d='M50 50 L50 20 A30 30 0 1 1 22 61 Z' fill='%234FC3B8'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --track:#DDE3E8; --ink:#1B2733; --muted:#6A7885; --line:#D5DCE2;
+  --study:#2A7F78; --rest:#C98A2B; --accent:var(--study);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12171C; --surface:#1B2229; --track:#28323B; --ink:#E6EAEE; --muted:#8E9BA7; --line:#2C3741; --study:#4FC3B8; --rest:#E6AE5A}
+}
+*{box-sizing:border-box}
+body[data-phase="rest"]{--accent:var(--rest)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Avenir Next",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;min-height:100vh}
+main{max-width:420px;margin:0 auto;padding:28px 20px 48px}
+h2{font-size:1rem;font-weight:600;margin:0 0 12px}
+.phase{text-align:center;color:var(--accent);font-weight:600;font-size:1.05rem;min-height:1.6em}
+.pie{display:block;width:min(260px,68vw);height:auto;margin:14px auto 6px}
+.pie .bg{fill:var(--surface);stroke:var(--track);stroke-width:1.5}
+.pie .fill{fill:none;stroke:var(--accent);stroke-width:50;transform:rotate(-90deg);transform-origin:50px 50px;transition:stroke .3s}
+.time{text-align:center;font-size:3.4rem;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.actions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:13px 30px;font-weight:600;font-size:1.05rem;min-width:220px}
+body[data-phase="rest"] .primary{color:#2A1B00}
+@media (prefers-color-scheme:dark){.primary{color:#0C1A19}}
+.row{display:flex;gap:18px}
+.link{background:none;border:0;color:var(--muted);padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+section,details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:22px}
+.today{font-size:1.5rem;font-weight:600}
+.sub{color:var(--muted);font-size:.9rem}
+.bars{display:flex;gap:8px;align-items:flex-end;height:96px;margin-top:16px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:.7rem;color:var(--muted)}
+.bar i{display:block;width:100%;background:var(--track);border-radius:5px 5px 2px 2px;min-height:3px}
+.bar.now i{background:var(--accent)}
+.add{display:flex;gap:8px;margin-top:16px}
+input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+.add button,.small{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;white-space:nowrap}
+summary{cursor:pointer;font-weight:600}
+.set{display:flex;gap:12px;margin-top:14px}
+.set label{flex:1;font-size:.85rem;color:var(--muted)}
+.set input{margin-top:4px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:24px;max-width:340px;width:calc(100% - 40px);text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.rate{display:flex;gap:8px;margin:18px 0 6px}
+.rate button{flex:1;aspect-ratio:1;font-size:1.3rem;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.rate button:hover{background:var(--accent);color:#fff}
+.ends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-phase="study">
+<main>
+  <div class="phase" id="phase"></div>
+  <svg class="pie" viewBox="0 0 100 100" role="img" aria-label="Progreso del bloque">
+    <circle class="bg" cx="50" cy="50" r="49"/>
+    <circle class="fill" id="fill" cx="50" cy="50" r="25" stroke-dasharray="0 157.08"/>
+  </svg>
+  <div class="time" id="time" aria-live="off">15:00</div>
+  <div class="actions">
+    <button class="primary" id="main"></button>
+    <div class="row" id="extra" hidden>
+      <button class="link" id="skip">Saltar</button>
+      <button class="link" id="end">Terminar día</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>Hoy</h2>
+    <div class="today" id="todayTime">0 min</div>
+    <div class="sub" id="todaySub"></div>
+    <div class="bars" id="bars" aria-label="Últimos 7 días"></div>
+    <div class="add">
+      <input type="number" id="hours" step="0.25" inputmode="decimal" placeholder="Horas estudiadas (ej. 1.5)" aria-label="Horas estudiadas">
+      <button id="addBtn">Sumar a hoy</button>
+    </div>
+  </section>
+
+  <details>
+    <summary>Configuración</summary>
+    <div class="set">
+      <label>Estudio (min)<input type="number" id="cfgStudy" min="1" max="180" inputmode="numeric"></label>
+      <label>Descanso (min)<input type="number" id="cfgRest" min="1" max="60" inputmode="numeric"></label>
+    </div>
+    <p class="sub" style="margin:12px 0 0">Los cambios se aplican desde el próximo bloque.</p>
+  </details>
+</main>
+
+<dialog id="rateDlg">
+  <h2 style="font-size:1.15rem;margin:0">¿Cuánto pudiste estudiar?</h2>
+  <div class="rate" id="rate"></div>
+  <div class="ends"><span>Casi nada</span><span>Todo el bloque</span></div>
+  <button class="link" id="rateSkip" style="margin-top:14px">Saltar encuesta</button>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'pomodoro.v1', C = 2 * Math.PI * 25;
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.days) return d; }catch(e){}
+  return {settings:{study:15, rest:5}, days:{}, timer:null};
+}
+let db = load();
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} };
+const dayKey = d => (d || new Date()).toLocaleDateString('sv');
+function day(k){ return db.days[k || dayKey()] ||= {min:0, blocks:0, ratings:[]}; }
+
+if(!db.timer) db.timer = {active:false, phase:'study', total:db.settings.study*60, remaining:db.settings.study*60, running:false, endsAt:0, pendingRating:false};
+const t = db.timer;
+
+const cur = () => t.running ? Math.max(0, Math.ceil((t.endsAt - Date.now())/1000)) : t.remaining;
+function startPhase(phase, run){
+  t.phase = phase; t.total = t.remaining = db.settings[phase]*60;
+  t.running = !!run; t.endsAt = run ? Date.now() + t.total*1000 : 0; t.pendingRating = false;
+}
+function addStudy(seconds){
+  if(seconds < 60) return false;
+  const d = day(); d.min = Math.round((d.min + seconds/60)*10)/10; d.blocks++; return true;
+}
+
+/* sonido y avisos */
+let ctx;
+function beep(){
+  try{
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    [0, .25].forEach((o, i) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.frequency.value = i ? 880 : 660; osc.connect(g); g.connect(ctx.destination);
+      const s = ctx.currentTime + o; g.gain.setValueAtTime(.0001, s);
+      g.gain.exponentialRampToValueAtTime(.25, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .22);
+      osc.start(s); osc.stop(s + .25);
+    });
+  }catch(e){}
+}
+function notify(msg){
+  beep();
+  try{ if(Notification.permission === 'granted') new Notification('Pomodoro', {body: msg}); }catch(e){}
+}
+
+/* flujo */
+function finish(skipped){
+  const left = cur();
+  if(t.phase === 'study'){
+    const counted = addStudy(skipped ? t.total - left : t.total);
+    if(!skipped) notify('Bloque terminado. ¿Cómo te fue?');
+    t.running = false; t.remaining = 0;
+    if(counted){ t.pendingRating = true; save(); showRating(); return; }
+    startPhase('rest', true);
+  }else{
+    if(!skipped) notify('Descanso terminado. Cuando quieras, seguí.');
+    startPhase('study', false);
+  }
+  save(); render();
+}
+function showRating(){ render(); if(!$('#rateDlg').open) $('#rateDlg').showModal(); }
+function answer(n){
+  if(n) day().ratings.push(n);
+  $('#rateDlg').close(); startPhase('rest', true); save(); render();
+}
+
+$('#main').onclick = () => {
+  if(!t.active){
+    t.active = true; startPhase('study', true);
+    try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  }else if(t.running){ t.remaining = cur(); t.running = false; }
+  else{ t.running = true; t.endsAt = Date.now() + t.remaining*1000; }
+  save(); render();
+};
+$('#skip').onclick = () => finish(true);
+$('#end').onclick = () => {
+  if(!confirm('¿Terminar el día de estudio?')) return;
+  if(t.phase === 'study' && !t.pendingRating) addStudy(t.total - cur());
+  t.active = false; startPhase('study', false); save(); render();
+};
+$('#addBtn').onclick = () => {
+  const h = parseFloat($('#hours').value.replace(',', '.'));
+  if(!h) return;
+  const d = day(); d.min = Math.max(0, Math.round((d.min + h*60)*10)/10);
+  $('#hours').value = ''; save(); render();
+};
+$('#hours').addEventListener('keydown', e => { if(e.key === 'Enter') $('#addBtn').click(); });
+$('#rateSkip').onclick = () => answer(0);
+$('#rateDlg').addEventListener('cancel', e => e.preventDefault());
+for(let i = 1; i <= 5; i++){
+  const b = document.createElement('button'); b.textContent = i; b.setAttribute('aria-label', 'Puntaje ' + i);
+  b.onclick = () => answer(i); $('#rate').append(b);
+}
+
+/* configuración */
+$('#cfgStudy').value = db.settings.study; $('#cfgRest').value = db.settings.rest;
+function cfg(){
+  const s = Math.min(180, Math.max(1, parseInt($('#cfgStudy').value) || 15));
+  const r = Math.min(60, Math.max(1, parseInt($('#cfgRest').value) || 5));
+  db.settings = {study:s, rest:r};
+  if(!t.active){ t.total = t.remaining = s*60; }
+  save(); render();
+}
+$('#cfgStudy').onchange = $('#cfgRest').onchange = cfg;
+
+/* pantalla */
+const fmtMin = m => { m = Math.round(m); const h = Math.floor(m/60); return h ? h + ' h ' + (m%60 ? (m%60) + ' min' : '') : m + ' min'; };
+const avg = a => a.length ? (a.reduce((x, y) => x + y, 0)/a.length).toFixed(1).replace('.', ',') : null;
+let lastTitle = '';
+
+function render(){
+  const left = cur(), mm = String(Math.floor(left/60)).padStart(2, '0'), ss = String(left%60).padStart(2, '0');
+  const rest = t.phase === 'rest';
+  document.body.dataset.phase = rest ? 'rest' : 'study';
+  $('#time').textContent = mm + ':' + ss;
+  $('#fill').setAttribute('stroke-dasharray', ((t.total - left)/t.total * C) + ' ' + C);
+  $('#phase').textContent = !t.active ? 'Listo para empezar' : (rest ? 'Descanso' : 'Estudio');
+  const fresh = left === t.total && !t.running;
+  $('#main').textContent = !t.active ? 'Empezar día de estudio' : t.running ? 'Pausar' : fresh ? (rest ? 'Empezar descanso' : 'Empezar estudio') : 'Seguir';
+  $('#main').disabled = t.pendingRating;
+  $('#extra').hidden = !t.active;
+  const title = t.active ? mm + ':' + ss + ' · ' + (rest ? 'Descanso' : 'Estudio') : 'Pomodoro';
+  if(title !== lastTitle){ document.title = title; lastTitle = title; }
+
+  const d = day();
+  $('#todayTime').textContent = fmtMin(d.min);
+  const a = avg(d.ratings);
+  $('#todaySub').textContent = d.blocks + (d.blocks === 1 ? ' bloque' : ' bloques') + (a ? ' · foco promedio ' + a + ' de 5' : '');
+  drawBars();
+  wake();
+}
+let barsKey = '';
+function drawBars(){
+  const days = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); return x; });
+  const vals = days.map(x => (db.days[dayKey(x)] || {min:0}).min);
+  const key = vals.join(',') + dayKey();
+  if(key === barsKey) return; barsKey = key;
+  const max = Math.max(60, ...vals);
+  $('#bars').innerHTML = days.map((x, i) => {
+    const label = x.toLocaleDateString('es', {weekday:'narrow'}).toUpperCase();
+    return `<div class="bar${i === 6 ? ' now' : ''}" title="${fmtMin(vals[i])}"><span>${vals[i] ? (vals[i]/60).toFixed(1).replace('.', ',') : ''}</span><i style="height:${vals[i]/max*70}%"></i><span>${label}</span></div>`;
+  }).join('');
+}
+
+/* pantalla encendida mientras corre */
+let lock = null;
+async function wake(){
+  try{
+    if(t.running && !lock && document.visibilityState === 'visible' && navigator.wakeLock){
+      lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null;
+    }else if(!t.running && lock){ await lock.release(); lock = null; }
+  }catch(e){ lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') render(); });
+
+setInterval(() => { if(t.running && cur() <= 0) finish(false); else render(); }, 250);
+if(t.pendingRating) showRating();
+else if(t.running && cur() <= 0) finish(false);
+render();
+
+if('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
